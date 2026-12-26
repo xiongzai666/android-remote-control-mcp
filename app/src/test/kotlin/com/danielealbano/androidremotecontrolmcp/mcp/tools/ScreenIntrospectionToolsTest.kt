@@ -273,8 +273,8 @@ class ScreenIntrospectionToolsTest {
             }
 
         @Test
-        @DisplayName("screenshot uses 700px max size")
-        fun screenshotUses700pxMaxSize() =
+        @DisplayName("screenshot uses default 2400px max size")
+        fun screenshotUsesDefaultMaxSize() =
             runTest {
                 setupReadyService()
                 every { mockScreenCaptureProvider.isScreenCaptureAvailable() } returns true
@@ -288,7 +288,7 @@ class ScreenIntrospectionToolsTest {
                 } returns mockAnnotatedBitmap
                 every {
                     mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
-                } returns ScreenshotData(data = "base64data", width = 700, height = 500)
+                } returns ScreenshotData(data = "base64data", width = 1080, height = 2400)
 
                 val params = buildJsonObject { put("include_screenshot", true) }
                 handler.execute(params)
@@ -298,6 +298,54 @@ class ScreenIntrospectionToolsTest {
                         GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
                         GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
                     )
+                }
+            }
+
+        @Test
+        @DisplayName("supports custom max_size, max_size=0 unscaled, and custom quality")
+        fun supportsCustomScreenshotMaxSizeAndQuality() =
+            runTest {
+                setupReadyService()
+                val (_, annotated) = stubScreenshot()
+
+                handler.execute(
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("max_size", 1600)
+                        put("quality", 85)
+                    },
+                )
+                coVerify(exactly = 1) { mockScreenCaptureProvider.captureScreenshotBitmap(1600, 1600) }
+                verify(exactly = 1) { mockScreenshotEncoder.bitmapToScreenshotData(annotated, 85) }
+
+                handler.execute(
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("max_size", 0)
+                        put("quality", 95)
+                    },
+                )
+                coVerify(exactly = 1) { mockScreenCaptureProvider.captureScreenshotBitmap(null, null) }
+                verify(exactly = 1) { mockScreenshotEncoder.bitmapToScreenshotData(annotated, 95) }
+            }
+
+        @Test
+        @DisplayName("rejects invalid max_size and quality parameters")
+        fun rejectsInvalidMaxSizeAndQualityParameters() =
+            runTest {
+                setupReadyService()
+
+                assertThrows<McpToolException.InvalidParams> {
+                    handler.execute(buildJsonObject { put("max_size", -1) })
+                }
+                assertThrows<McpToolException.InvalidParams> {
+                    handler.execute(buildJsonObject { put("quality", 0) })
+                }
+                assertThrows<McpToolException.InvalidParams> {
+                    handler.execute(buildJsonObject { put("quality", 101) })
+                }
+                assertThrows<McpToolException.InvalidParams> {
+                    handler.execute(buildJsonObject { put("quality", "90") })
                 }
             }
 

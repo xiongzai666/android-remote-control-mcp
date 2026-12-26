@@ -71,16 +71,22 @@ class GetScreenStateHandler
         private val privacyToolGate: PrivacyToolGate,
         private val screenshotRedactor: ScreenshotRedactor,
     ) {
+        private data class ScreenshotOptions(
+            val annotate: Boolean,
+            val maxSize: Int?,
+            val quality: Int,
+        )
+
         @Volatile private var includeScreenshotEnabled: Boolean = true
 
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val includeScreenshot = parseIncludeScreenshot(arguments)
             // Validated with a cursor too, although the cursor's page keeps the options of its fresh capture
-            val annotate = parseAnnotate(arguments)
+            val screenshotOptions = parseScreenshotOptions(arguments)
             val formatOptions = parseFormatOptions(arguments)
             val cursorElement = arguments?.get("cursor")
             return if (isFreshScreenStateCursor(cursorElement)) {
-                handleFreshRequest(includeScreenshot, annotate, formatOptions)
+                handleFreshRequest(includeScreenshot, screenshotOptions, formatOptions)
             } else {
                 McpToolUtils.untrustedTextResult(buildPagedText(cursorElement, includeScreenshot))
             }
@@ -93,9 +99,34 @@ class GetScreenStateHandler
                 false
             }
 
-        /** `annotate` only exists while `include_screenshot` does; it defaults to the annotated screenshot. */
-        private fun parseAnnotate(arguments: JsonObject?): Boolean =
-            !includeScreenshotEnabled || McpToolUtils.optionalBoolean(arguments, PARAM_ANNOTATE, true)
+        /** Screenshot sub-options only exist while `include_screenshot` does. */
+        private fun parseScreenshotOptions(arguments: JsonObject?): ScreenshotOptions {
+            if (!includeScreenshotEnabled) {
+                return ScreenshotOptions(
+                    annotate = true,
+                    maxSize = SCREENSHOT_MAX_SIZE,
+                    quality = ScreenCaptureProvider.DEFAULT_QUALITY,
+                )
+            }
+            val annotate = McpToolUtils.optionalBoolean(arguments, PARAM_ANNOTATE, true)
+            val rawMaxSize = McpToolUtils.optionalInt(arguments, PARAM_MAX_SIZE, SCREENSHOT_MAX_SIZE)
+            if (rawMaxSize < 0) {
+                throw McpToolException.InvalidParams(
+                    "Parameter '$PARAM_MAX_SIZE' must be >= 0 (0 = original resolution), got: $rawMaxSize",
+                )
+            }
+            val quality = McpToolUtils.optionalInt(arguments, PARAM_QUALITY, ScreenCaptureProvider.DEFAULT_QUALITY)
+            if (quality !in MIN_QUALITY..MAX_QUALITY) {
+                throw McpToolException.InvalidParams(
+                    "Parameter '$PARAM_QUALITY' must be between $MIN_QUALITY and $MAX_QUALITY, got: $quality",
+                )
+            }
+            return ScreenshotOptions(
+                annotate = annotate,
+                maxSize = if (rawMaxSize == 0) null else rawMaxSize,
+                quality = quality,
+            )
+        }
 
         private fun parseFormatOptions(arguments: JsonObject?): ScreenStateFormatOptions =
             ScreenStateFormatOptions(
@@ -105,7 +136,7 @@ class GetScreenStateHandler
 
         private suspend fun handleFreshRequest(
             includeScreenshot: Boolean,
-            annotate: Boolean,
+            screenshotOptions: ScreenshotOptions,
             options: ScreenStateFormatOptions,
         ): CallToolResult {
             // getFreshWindows clears the framework accessibility cache before reading (see there),
@@ -126,12 +157,13 @@ class GetScreenStateHandler
             val compactOutput = buildFreshPageText(result, screenInfo, totalKept, totalPages, options)
             Log.d(
                 TAG,
-                "get_screen_state: includeScreenshot=$includeScreenshot annotate=$annotate " +
+                "get_screen_state: includeScreenshot=$includeScreenshot annotate=${screenshotOptions.annotate} " +
+                    "maxSize=${screenshotOptions.maxSize} quality=${screenshotOptions.quality} " +
                     "includeOffscreen=${options.includeOffscreen} includeHierarchy=${options.includeHierarchy} " +
                     "pages=$totalPages",
             )
             return if (includeScreenshot) {
-                buildScreenshotResult(result, screenInfo, compactOutput, processed.flaggedBounds, annotate)
+                buildScreenshotResult(result, screenInfo, compactOutput, processed.flaggedBounds, screenshotOptions)
             } else {
                 McpToolUtils.untrustedTextResult(compactOutput)
             }
@@ -205,7 +237,7 @@ class GetScreenStateHandler
             screenInfo: ScreenInfo,
             compactOutput: String,
             flaggedBounds: List<BoundsData>,
-            annotate: Boolean,
+            screenshotOptions: ScreenshotOptions,
         ): CallToolResult {
             if (!screenCaptureProvider.isScreenCaptureAvailable()) {
                 throw McpToolException.PermissionDenied(
@@ -216,8 +248,8 @@ class GetScreenStateHandler
 
             val bitmapResult =
                 screenCaptureProvider.captureScreenshotBitmap(
-                    maxWidth = SCREENSHOT_MAX_SIZE,
-                    maxHeight = SCREENSHOT_MAX_SIZE,
+                    maxWidth = screenshotOptions.maxSize,
+                    maxHeight = screenshotOptions.maxSize,
                 )
             val resizedBitmap =
                 bitmapResult.getOrElse { exception ->
@@ -234,7 +266,7 @@ class GetScreenStateHandler
             try {
                 // Annotate the (masked) screenshot with the bounding boxes of on-screen elements from ALL
                 // windows' trees, unless the caller asked for the plain (still masked) screenshot.
-                if (annotate) {
+                if (screenshotOptions.annotate) {
                     annotatedBitmap =
                         screenshotAnnotator.annotate(
                             maskedBitmap,
@@ -248,7 +280,7 @@ class GetScreenStateHandler
                 val screenshotData =
                     screenshotEncoder.bitmapToScreenshotData(
                         annotatedBitmap ?: maskedBitmap,
-                        ScreenCaptureProvider.DEFAULT_QUALITY,
+                        screenshotOptions.quality,
                     )
 
                 return McpToolUtils.untrustedTextAndImageResult(
@@ -259,7 +291,12 @@ class GetScreenStateHandler
             } catch (e: McpToolException) {
                 throw e
             } catch (e: Exception) {
-                val failure = if (annotate) "Screenshot annotation failed" else "Screenshot encoding failed"
+                val failure =
+                    if (screenshotOptions.annotate) {
+                        "Screenshot annotation failed"
+                    } else {
+                        "Screenshot encoding failed"
+                    }
                 Log.e(TAG, failure, e)
                 throw McpToolException.ActionFailed(failure)
             } finally {
@@ -306,8 +343,8 @@ class GetScreenStateHandler
                     "Returns the current screen state: app info, screen dimensions, " +
                         "and a compact UI node list (text/desc truncated to 100 chars, use " +
                         "${toolNamePrefix}get_node_details to retrieve full values). Optionally includes a " +
-                        "low-resolution screenshot (only request the screenshot when the node " +
-                        "list alone is not sufficient to understand the screen layout). " +
+                        "screenshot (default max $SCREENSHOT_MAX_SIZE px on the longest side, JPEG quality " +
+                        "${ScreenCaptureProvider.DEFAULT_QUALITY}; override with max_size and quality). " +
                         "Includes a hierarchy section showing node nesting via indentation " +
                         "(leave it out with include_hierarchy=false). " +
                         "Nodes whose controls the app exposes as labelled accessibility actions (e.g. a vote " +
@@ -329,10 +366,14 @@ class GetScreenStateHandler
 
         companion object {
             const val TOOL_NAME = "get_screen_state"
-            internal const val SCREENSHOT_MAX_SIZE = 700
+            internal const val SCREENSHOT_MAX_SIZE = 2400
+            private const val MIN_QUALITY = 1
+            private const val MAX_QUALITY = 100
             private const val TAG = "MCP:ScreenIntrospection"
             internal const val CURSOR_RADIX = 36
             internal const val PARAM_ANNOTATE = "annotate"
+            internal const val PARAM_MAX_SIZE = "max_size"
+            internal const val PARAM_QUALITY = "quality"
             internal const val PARAM_INCLUDE_OFFSCREEN = "include_offscreen"
             internal const val PARAM_INCLUDE_HIERARCHY = "include_hierarchy"
             internal const val INVALID_CURSOR_MESSAGE =
@@ -431,7 +472,8 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
                 put("type", "boolean")
                 put(
                     "description",
-                    "Include a low-resolution screenshot. " +
+                    "Include a screenshot (default max ${GetScreenStateHandler.SCREENSHOT_MAX_SIZE} px, " +
+                        "JPEG quality ${ScreenCaptureProvider.DEFAULT_QUALITY}). " +
                         "Only request when the UI node list is not sufficient.",
                 )
                 put("default", false)
@@ -444,6 +486,27 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
                         "Set false for the plain screenshot.",
                 )
                 put("default", true)
+            }
+            putJsonObject(GetScreenStateHandler.PARAM_MAX_SIZE) {
+                put("type", "integer")
+                put(
+                    "description",
+                    "With include_screenshot=true: maximum pixels on the longest side " +
+                        "(default ${GetScreenStateHandler.SCREENSHOT_MAX_SIZE}; 0 = original unscaled resolution).",
+                )
+                put("default", GetScreenStateHandler.SCREENSHOT_MAX_SIZE)
+                put("minimum", 0)
+            }
+            putJsonObject(GetScreenStateHandler.PARAM_QUALITY) {
+                put("type", "integer")
+                put(
+                    "description",
+                    "With include_screenshot=true: JPEG compression quality from 1 to 100 " +
+                        "(default ${ScreenCaptureProvider.DEFAULT_QUALITY}).",
+                )
+                put("default", ScreenCaptureProvider.DEFAULT_QUALITY)
+                put("minimum", 1)
+                put("maximum", 100)
             }
         }
         putJsonObject("cursor") {

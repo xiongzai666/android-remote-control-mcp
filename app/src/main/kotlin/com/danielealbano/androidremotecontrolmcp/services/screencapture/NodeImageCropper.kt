@@ -71,6 +71,6 @@ class NodeImageCropper
 
         companion object {
             /** The longest side of a node image, as the `get_screen_state` screenshot. */
-            const val MAX_IMAGE_SIZE = 700
+            const val MAX_IMAGE_SIZE = 2400
         }
     }

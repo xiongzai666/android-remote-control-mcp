@@ -118,6 +118,14 @@ class ToolPermissionsIntegrationTest {
                     properties?.containsKey("annotate") == true,
                     "annotate should be absent from schema while include_screenshot is disabled",
                 )
+                assertFalse(
+                    properties?.containsKey("max_size") == true,
+                    "max_size should be absent from schema while include_screenshot is disabled",
+                )
+                assertFalse(
+                    properties?.containsKey("quality") == true,
+                    "quality should be absent from schema while include_screenshot is disabled",
+                )
                 for (name in listOf("cursor", "include_offscreen", "include_hierarchy")) {
                     assertTrue(properties?.containsKey(name) == true, "$name should stay in the schema")
                 }

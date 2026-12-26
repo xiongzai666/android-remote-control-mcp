@@ -219,7 +219,15 @@ class ScreenIntrospectionIntegrationTest {
                         ?.keys
                         .orEmpty()
                 val expected =
-                    listOf("include_screenshot", "annotate", "cursor", "include_offscreen", "include_hierarchy")
+                    listOf(
+                        "include_screenshot",
+                        "annotate",
+                        "max_size",
+                        "quality",
+                        "cursor",
+                        "include_offscreen",
+                        "include_hierarchy",
+                    )
                 for (name in expected) {
                     assertTrue(name in properties, "missing $name in $properties")
                 }
