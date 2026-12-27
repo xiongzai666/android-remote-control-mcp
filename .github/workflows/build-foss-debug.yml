@@ -107,6 +107,13 @@ jobs:
           path: ~/.android/debug.keystore
           key: custom-debug-keystore-v1
 
+      - name: Ensure testRuntimeOnly ngrok host placeholder JAR exists
+        run: |
+          mkdir -p vendor/ngrok-java/ngrok-java-native/target
+          if [ ! -f vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-host.jar ]; then
+            python3 -c "import zipfile; zipfile.ZipFile('vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-host.jar', 'w').close()"
+          fi
+
       - name: Run targeted screenshot tests
         run: >-
           ./gradlew :app:testFossDebugUnitTest
