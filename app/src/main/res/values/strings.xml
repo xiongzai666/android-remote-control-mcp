@@ -2050,4 +2050,33 @@
     <string name="channel_error_unreachable">Unreachable</string>
     <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint's health check answered with an error; %1$s is the HTTP status code -->
     <string name="channel_error_health_check">Health check failed: HTTP %1$s</string>
+
+    <!-- Screenshot settings screen -->
+    <string name="settings_screenshot_title">Screenshot</string>
+    <string name="settings_screenshot_subtitle">Resolution, JPEG quality</string>
+    <string name="screenshot_native_detected_title">Detected Native Display Resolution</string>
+    <string name="screenshot_native_detected_value">%1$d × %2$d px</string>
+    <string name="screenshot_native_detected_unavailable">Unavailable (defaults to unscaled)</string>
+    <string name="screenshot_native_detected_description">Detected automatically on install. Screenshots default to full native resolution.</string>
+    <string name="screenshot_resolution_section_title">Resolution (Max Longest Side)</string>
+    <string name="screenshot_max_size_label">Max longest side (px)</string>
+    <string name="screenshot_max_size_helper">Enter 100–8192 px, or 0 for native unscaled resolution</string>
+    <string name="screenshot_effective_output_native">Effective output: %1$d × %2$d px (Native full resolution)</string>
+    <string name="screenshot_effective_output_scaled">Effective output: %1$d × %2$d px</string>
+    <string name="screenshot_preset_native">Native</string>
+    <string name="screenshot_preset_native_with_px">Native (%1$d)</string>
+    <string name="screenshot_preset_px">%1$d px</string>
+    <string name="screenshot_quality_section_title">JPEG Quality</string>
+    <string name="screenshot_quality_label">Quality (1–100)</string>
+    <string name="screenshot_quality_helper">Higher values preserve sharper text; default is 90</string>
+    <string name="screenshot_quality_preset_default">%1$d (Default)</string>
+    <string name="screenshot_reset_defaults">Reset to defaults (Native / Quality 90)</string>
+    <string name="screenshot_live_apply_note">Changes apply immediately without restarting the server. Per-call max_size or quality arguments in MCP requests override these defaults for that call.</string>
+    <string name="screenshot_error_not_a_number">Must be a valid integer</string>
+    <string name="screenshot_max_size_error_required">Resolution is required</string>
+    <string name="screenshot_max_size_error_range">Must be 0 (native) or between %1$d and %2$d px</string>
+    <string name="screenshot_quality_error_required">Quality is required</string>
+    <string name="screenshot_quality_error_range">Must be between %1$d and %2$d</string>
+    <string name="log_screenshot_max_size_changed">Screenshot max size changed: %1$s → %2$s px</string>
+    <string name="log_screenshot_quality_changed">Screenshot JPEG quality changed: %1$s → %2$s</string>
 </resources>

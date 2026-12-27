@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.BoundsData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
@@ -29,6 +30,7 @@ internal class NodeScreenshotCapture(
         // Privacy failures propagate: the tool returns no device data then.
         val flagged = deps.privacyToolGate.tree(deps.webViewNodeMerger.merge(read.result)).flaggedBounds
         val screen = deps.accessibilityServiceProvider.getScreenInfo()
+        val screenshotConfig = deps.screenshotSettings.getScreenshotConfig()
         val bitmap =
             deps.screenCaptureProvider.captureScreenshotBitmap(null, null).getOrElse { e ->
                 Log.e(TAG, "Screenshot capture failed", e)
@@ -37,7 +39,7 @@ internal class NodeScreenshotCapture(
         captures++
         // Recycled here, not in cropAll: a cancellation before the Default block starts would skip that block.
         try {
-            return withContext(Dispatchers.Default) { cropAll(bitmap, flagged, screen, bounds) }
+            return withContext(Dispatchers.Default) { cropAll(bitmap, flagged, screen, bounds, screenshotConfig) }
         } finally {
             bitmap.recycle()
         }
@@ -48,6 +50,7 @@ internal class NodeScreenshotCapture(
         flagged: List<BoundsData>,
         screen: ScreenInfo,
         bounds: List<BoundsData>,
+        screenshotConfig: ScreenshotConfig,
     ): List<String?> {
         var masked: Bitmap? = null
         var copy: Bitmap? = null
@@ -64,7 +67,9 @@ internal class NodeScreenshotCapture(
                     } else {
                         maskedBitmap
                     }
-                bounds.map { deps.nodeImageCropper.crop(source, it, screen.width, screen.height)?.data }
+                val maxSize = screenshotConfig.effectiveMaxDimension
+                val quality = screenshotConfig.quality
+                bounds.map { deps.nodeImageCropper.crop(source, it, screen.width, screen.height, maxSize, quality)?.data }
             }
         } finally {
             copy?.takeIf { it !== masked }?.recycle()

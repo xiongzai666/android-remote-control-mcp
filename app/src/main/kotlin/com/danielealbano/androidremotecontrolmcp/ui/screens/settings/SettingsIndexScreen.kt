@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
@@ -69,6 +70,12 @@ private val SETTINGS_INDEX_ENTRIES =
             titleRes = R.string.settings_general_title,
             subtitleRes = R.string.settings_general_subtitle,
             route = SettingsRoute.General.route,
+        ),
+        SettingsIndexEntry(
+            icon = Icons.Default.Screenshot,
+            titleRes = R.string.settings_screenshot_title,
+            subtitleRes = R.string.settings_screenshot_subtitle,
+            route = SettingsRoute.Screenshot.route,
         ),
         SettingsIndexEntry(
             icon = Icons.Default.Key,

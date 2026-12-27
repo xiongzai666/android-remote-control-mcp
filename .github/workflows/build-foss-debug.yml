@@ -101,21 +101,30 @@ jobs:
           path: .dbip-cache
           key: dbip-csv-${{ steps.dbip-month.outputs.month }}
 
+      - name: Cache persistent debug keystore
+        uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: custom-debug-keystore-v1
+
       - name: Run targeted screenshot tests
         run: >-
           ./gradlew :app:testFossDebugUnitTest
+          --tests "com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettingsTest"
           --tests "com.danielealbano.androidremotecontrolmcp.mcp.tools.ScreenIntrospectionToolsTest"
+          --tests "com.danielealbano.androidremotecontrolmcp.mcp.tools.NodeScreenshotSessionTest"
           --tests "com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropperTest"
           --tests "com.danielealbano.androidremotecontrolmcp.integration.ScreenIntrospectionIntegrationTest"
+          --tests "com.danielealbano.androidremotecontrolmcp.integration.NodeScreenshotsIntegrationTest"
           --tests "com.danielealbano.androidremotecontrolmcp.integration.ToolPermissionsIntegrationTest"
 
       - name: Build FOSS Debug APK
-        run: ./gradlew assembleFossDebug -PVERSION_NAME="1.14.0-highres"
+        run: ./gradlew assembleFossDebug -PVERSION_NAME="1.14.0-custom"
 
       - name: Upload FOSS Debug APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: app-foss-debug-highres
+          name: app-foss-debug-custom
           path: app/build/outputs/apk/foss/debug/app-foss-debug.apk
           retention-days: 30
 
@@ -125,19 +134,20 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           APK_SRC="app/build/outputs/apk/foss/debug/app-foss-debug.apk"
-          APK_OUT="android-remote-control-mcp-v1.14.0-highres-foss-debug.apk"
+          APK_OUT="android-remote-control-mcp-v1.14.0-custom-foss-debug.apk"
           cp "$APK_SRC" "$APK_OUT"
           TAG="custom-highres"
           NOTES="Custom FOSS Debug build based on v1.14.0 (commit \`$(git rev-parse --short HEAD)\`).
 
-          - Default screenshot max longest side: \`2400 px\` (was \`700 px\`)
-          - Default JPEG quality: \`90\` (was \`80\`)
-          - Added optional \`max_size\` (default \`2400\`, \`0\` = original unscaled) and \`quality\` (\`1-100\`, default \`90\`) params on \`android_get_screen_state\`
+          - Automatically detects the phone's physical native full resolution via DisplayManager on install
+          - Added in-app **Settings → Screenshot** page to customize max resolution and JPEG quality live (no server restart needed)
+          - Defaults: native full screen resolution + JPEG quality \`90\`
+          - Keeps optional per-call \`max_size\` and \`quality\` overrides on \`android_get_screen_state\`
           - Coexists alongside the official release APK (\`com.danielealbano.androidremotecontrolmcp.foss.debug\`)"
 
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            gh release edit "$TAG" --repo "$REPO" --prerelease --title "Custom High-Res FOSS Debug (v1.14.0)" --notes "$NOTES"
+            gh release edit "$TAG" --repo "$REPO" --prerelease --title "Custom Configurable Screenshot FOSS Debug (v1.14.0)" --notes "$NOTES"
             gh release upload "$TAG" --repo "$REPO" --clobber "$APK_OUT"
           else
-            gh release create "$TAG" --repo "$REPO" --prerelease --target "${{ github.sha }}" --title "Custom High-Res FOSS Debug (v1.14.0)" --notes "$NOTES" "$APK_OUT"
+            gh release create "$TAG" --repo "$REPO" --prerelease --target "${{ github.sha }}" --title "Custom Configurable Screenshot FOSS Debug (v1.14.0)" --notes "$NOTES" "$APK_OUT"
           fi

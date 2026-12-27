@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettings
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
@@ -22,6 +23,7 @@ data class NodeScreenshotDeps(
     val nodeImageCropper: NodeImageCropper,
     val webViewNodeMerger: WebViewNodeMerger,
     val privacyToolGate: PrivacyToolGate,
+    val screenshotSettings: ScreenshotSettings = ScreenshotSettings.fixed(),
 )
 
 /**

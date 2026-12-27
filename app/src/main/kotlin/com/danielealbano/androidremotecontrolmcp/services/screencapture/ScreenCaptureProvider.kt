@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.screencapture
 
 import android.graphics.Bitmap
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
 
 /**
@@ -11,7 +12,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
  */
 interface ScreenCaptureProvider {
     companion object {
-        const val DEFAULT_QUALITY = 90
+        const val DEFAULT_QUALITY = ScreenshotConfig.DEFAULT_QUALITY
     }
 
     suspend fun captureScreenshot(

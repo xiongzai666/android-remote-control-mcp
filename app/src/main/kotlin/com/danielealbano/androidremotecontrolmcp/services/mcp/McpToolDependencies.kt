@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
+import com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
@@ -55,6 +56,7 @@ data class ScreenToolDeps
         val screenStateSnapshotCache: ScreenStateSnapshotCache,
         val webViewNodeMerger: WebViewNodeMerger,
         val nodeImageCropper: NodeImageCropper,
+        val screenshotSettings: ScreenshotSettings = ScreenshotSettings.fixed(),
     )
 
 /** Privacy Mode as the tools apply it to what they return and accept. */

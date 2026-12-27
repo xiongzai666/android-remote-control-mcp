@@ -14,6 +14,8 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.EventChannelSet
 import com.danielealbano.androidremotecontrolmcp.data.repository.EventChannelSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepositoryImpl
+import com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettings
+import com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepositoryImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
@@ -76,8 +78,10 @@ import com.danielealbano.androidremotecontrolmcp.services.notifications.Notifica
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
 import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakerImpl
+import com.danielealbano.androidremotecontrolmcp.services.screencapture.AndroidDeviceDisplayResolutionProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ApiLevelProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.DefaultApiLevelProvider
+import com.danielealbano.androidremotecontrolmcp.services.screencapture.DeviceDisplayResolutionProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
@@ -241,6 +245,11 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindGeoIpResolver(impl: DbIpGeoResolver): GeoIpResolver
 
+    /** Binds the persisted screenshot resolution and quality settings. */
+    @Binds
+    @Singleton
+    abstract fun bindScreenshotSettings(impl: ScreenshotSettingsImpl): ScreenshotSettings
+
     /** Binds the disk-backed server log used by the in-app logs viewer. */
     @Binds
     @Singleton
@@ -286,6 +295,12 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindAccessibilityServiceProvider(impl: AccessibilityServiceProviderImpl): AccessibilityServiceProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceDisplayResolutionProvider(
+        impl: AndroidDeviceDisplayResolutionProvider,
+    ): DeviceDisplayResolutionProvider
 
     @Binds
     @Singleton

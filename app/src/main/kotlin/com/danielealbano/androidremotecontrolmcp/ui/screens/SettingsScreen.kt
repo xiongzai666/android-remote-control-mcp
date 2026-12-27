@@ -19,6 +19,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.Notificatio
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.OAuthClientsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PermissionsSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PrivacySettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ScreenshotSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SecuritySettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SettingsIndexScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ShellSettingsScreen
@@ -68,6 +69,9 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.General.route) {
             GeneralSettingsScreen(onBack = { navController.popBackStack() }, viewModel = viewModel)
+        }
+        composable(SettingsRoute.Screenshot.route) {
+            ScreenshotSettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoute.Access.route) {
             AccessSettingsScreen(

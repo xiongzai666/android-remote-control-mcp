@@ -3,7 +3,9 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
+import com.danielealbano.androidremotecontrolmcp.data.repository.ScreenshotSettings
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData
@@ -228,8 +230,8 @@ class ScreenIntrospectionToolsTest {
                 val mockAnnotatedBitmap = mockk<Bitmap>(relaxed = true)
                 coEvery {
                     mockScreenCaptureProvider.captureScreenshotBitmap(
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
+                        null,
+                        null,
                     )
                 } returns Result.success(mockBitmap)
                 every {
@@ -273,32 +275,35 @@ class ScreenIntrospectionToolsTest {
             }
 
         @Test
-        @DisplayName("screenshot uses default 2400px max size")
-        fun screenshotUsesDefaultMaxSize() =
+        @DisplayName("screenshot uses configured app ScreenshotSettings when params omitted")
+        fun screenshotUsesConfiguredAppSettings() =
             runTest {
                 setupReadyService()
-                every { mockScreenCaptureProvider.isScreenCaptureAvailable() } returns true
-                val mockBitmap = mockk<Bitmap>(relaxed = true)
-                val mockAnnotatedBitmap = mockk<Bitmap>(relaxed = true)
-                coEvery {
-                    mockScreenCaptureProvider.captureScreenshotBitmap(any(), any())
-                } returns Result.success(mockBitmap)
-                every {
-                    mockScreenshotAnnotator.annotate(any(), any(), any(), any())
-                } returns mockAnnotatedBitmap
-                every {
-                    mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
-                } returns ScreenshotData(data = "base64data", width = 1080, height = 2400)
-
-                val params = buildJsonObject { put("include_screenshot", true) }
-                handler.execute(params)
-
-                coVerify(exactly = 1) {
-                    mockScreenCaptureProvider.captureScreenshotBitmap(
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
+                val customSettings =
+                    ScreenshotSettings.fixed(
+                        ScreenshotConfig(maxSize = 1800, quality = 82, isUsingNativeDefault = false),
                     )
-                }
+                val configuredHandler =
+                    GetScreenStateHandler(
+                        mockTreeParser,
+                        mockAccessibilityServiceProvider,
+                        mockScreenCaptureProvider,
+                        mockCompactTreeFormatter,
+                        mockScreenshotAnnotator,
+                        mockScreenshotEncoder,
+                        mockNodeCache,
+                        ScreenStateSnapshotCacheImpl(),
+                        WebViewNodeMerger(),
+                        PrivacyToolTestDoubles.passthroughGate(),
+                        PrivacyToolTestDoubles.screenshotRedactor(),
+                        customSettings,
+                    )
+                val (_, annotated) = stubScreenshot()
+
+                configuredHandler.execute(buildJsonObject { put("include_screenshot", true) })
+
+                coVerify(exactly = 1) { mockScreenCaptureProvider.captureScreenshotBitmap(1800, 1800) }
+                verify(exactly = 1) { mockScreenshotEncoder.bitmapToScreenshotData(annotated, 82) }
             }
 
         @Test

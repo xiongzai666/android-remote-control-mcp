@@ -85,16 +85,10 @@ class NodeImageCropperTest {
         fun `a full-bitmap crop never recycles its input`() {
             val resized = bitmap()
             every { Bitmap.createBitmap(source, 0, 0, 720, 1600) } returns source
-            every {
-                encoder.resizeBitmapProportional(
-                    source,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                )
-            } returns resized
-            every { encoder.bitmapToScreenshotData(resized, ScreenCaptureProvider.DEFAULT_QUALITY) } returns data
+            every { encoder.resizeBitmapProportional(source, 1280, 1280) } returns resized
+            every { encoder.bitmapToScreenshotData(resized, 85) } returns data
 
-            assertEquals(data, cropper.crop(source, BoundsData(0, 0, 720, 1600), 720, 1600))
+            assertEquals(data, cropper.crop(source, BoundsData(0, 0, 720, 1600), 720, 1600, maxSize = 1280, quality = 85))
 
             verify(exactly = 0) { source.recycle() }
             verify(exactly = 1) { resized.recycle() }
@@ -104,13 +98,7 @@ class NodeImageCropperTest {
         fun `a crop that needs no resize is recycled once and the input never`() {
             val cropped = bitmap()
             every { Bitmap.createBitmap(source, 0, 200, 720, 200) } returns cropped
-            every {
-                encoder.resizeBitmapProportional(
-                    cropped,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                )
-            } returns cropped
+            every { encoder.resizeBitmapProportional(cropped, null, null) } returns cropped
             every { encoder.bitmapToScreenshotData(cropped, ScreenCaptureProvider.DEFAULT_QUALITY) } returns data
 
             assertEquals(data, cropper.crop(source, BoundsData(0, 200, 720, 400), 720, 1600))
@@ -124,16 +112,10 @@ class NodeImageCropperTest {
             val cropped = bitmap()
             val resized = bitmap()
             every { Bitmap.createBitmap(source, 0, 200, 720, 1000) } returns cropped
-            every {
-                encoder.resizeBitmapProportional(
-                    cropped,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                    NodeImageCropper.MAX_IMAGE_SIZE,
-                )
-            } returns resized
+            every { encoder.resizeBitmapProportional(cropped, 1000, 1000) } returns resized
             every { encoder.bitmapToScreenshotData(resized, ScreenCaptureProvider.DEFAULT_QUALITY) } returns data
 
-            assertEquals(data, cropper.crop(source, BoundsData(0, 200, 720, 1200), 720, 1600))
+            assertEquals(data, cropper.crop(source, BoundsData(0, 200, 720, 1200), 720, 1600, maxSize = 1000))
 
             verify(exactly = 1) { cropped.recycle() }
             verify(exactly = 1) { resized.recycle() }

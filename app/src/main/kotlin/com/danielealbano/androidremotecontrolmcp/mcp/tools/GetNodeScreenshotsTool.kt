@@ -2,7 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
-import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
@@ -64,8 +63,8 @@ class GetNodeScreenshotsTool(
             toolName = TOOL_NAME,
             name = "$toolNamePrefix$TOOL_NAME",
             description =
-                "Screenshots of the given nodes, one JPEG per node (max ${NodeImageCropper.MAX_IMAGE_SIZE} px). " +
-                    "With allow_scroll=false (default) " +
+                "Screenshots of the given nodes, one JPEG per node (uses the app's configured screenshot " +
+                    "resolution and quality). With allow_scroll=false (default) " +
                     "nothing moves: nodes not on screen get no image and partly visible nodes are captured as shown " +
                     "and marked partial. With allow_scroll=true the app is scrolled so each node is captured whole " +
                     "(a node longer than the screen comes in up to 3 overlapping parts); scrolling changes node ids, " +

@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.screencapture
 
 import android.graphics.Bitmap
+import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.BoundsData
 import javax.inject.Inject
@@ -8,8 +9,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Crops a node's screen bounds out of a full-resolution screenshot and encodes it as a JPEG of at most
- * [MAX_IMAGE_SIZE] px on its longest side (never scaled up), with no padding.
+ * Crops a node's screen bounds out of a full-resolution screenshot and encodes it as a JPEG using the
+ * configured max longest side (never scaled up; null/0 = unscaled native pixels) and quality, with no padding.
  */
 class NodeImageCropper
     @Inject
@@ -56,21 +57,19 @@ class NodeImageCropper
             bounds: BoundsData,
             screenWidth: Int,
             screenHeight: Int,
+            maxSize: Int? = null,
+            quality: Int = ScreenshotConfig.DEFAULT_QUALITY,
         ): ScreenshotData? {
             val rect = cropRect(bounds, bitmap.width, bitmap.height, screenWidth, screenHeight) ?: return null
             val cropped = Bitmap.createBitmap(bitmap, rect.left, rect.top, rect.width, rect.height)
             var resized: Bitmap? = null
             try {
-                resized = screenshotEncoder.resizeBitmapProportional(cropped, MAX_IMAGE_SIZE, MAX_IMAGE_SIZE)
-                return screenshotEncoder.bitmapToScreenshotData(resized, ScreenCaptureProvider.DEFAULT_QUALITY)
+                val limit = maxSize?.takeIf { it > 0 }
+                resized = screenshotEncoder.resizeBitmapProportional(cropped, limit, limit)
+                return screenshotEncoder.bitmapToScreenshotData(resized, quality)
             } finally {
                 if (resized != null && resized !== cropped) resized.recycle()
                 if (cropped !== bitmap) cropped.recycle()
             }
-        }
-
-        companion object {
-            /** The longest side of a node image, as the `get_screen_state` screenshot. */
-            const val MAX_IMAGE_SIZE = 2400
         }
     }

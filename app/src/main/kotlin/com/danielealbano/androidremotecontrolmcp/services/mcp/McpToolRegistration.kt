@@ -194,6 +194,7 @@ class McpToolRegistration
                 screen.nodeImageCropper,
                 toolNamePrefix,
                 perms,
+                screen.screenshotSettings,
             )
         }
 

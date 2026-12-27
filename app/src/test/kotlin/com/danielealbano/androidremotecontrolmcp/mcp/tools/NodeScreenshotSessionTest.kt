@@ -191,8 +191,8 @@ class NodeScreenshotSessionTest {
 
             val masked = device.maskedBitmaps.single()
             val capture = device.bitmaps.single()
-            verify(exactly = 2) { device.nodeImageCropper.crop(masked, any(), 720, 1600) }
-            verify(exactly = 0) { device.nodeImageCropper.crop(capture, any(), any(), any()) }
+            verify(exactly = 2) { device.nodeImageCropper.crop(masked, any(), 720, 1600, any(), any()) }
+            verify(exactly = 0) { device.nodeImageCropper.crop(capture, any(), any(), any(), any(), any()) }
             verify(exactly = 1) { masked.recycle() }
             verify(exactly = 1) { capture.recycle() }
         }
@@ -212,7 +212,7 @@ class NodeScreenshotSessionTest {
 
             assertTrue(job.isCancelled)
             verify(exactly = 1) { bitmap.recycle() }
-            verify(exactly = 0) { device.nodeImageCropper.crop(any(), any(), any(), any()) }
+            verify(exactly = 0) { device.nodeImageCropper.crop(any(), any(), any(), any(), any(), any()) }
         }
 
     @Test
@@ -225,7 +225,7 @@ class NodeScreenshotSessionTest {
 
             assertEquals(1, device.copies.size)
             val copy = device.copies.single()
-            verify(exactly = 3) { device.nodeImageCropper.crop(copy, any(), 720, 1600) }
+            verify(exactly = 3) { device.nodeImageCropper.crop(copy, any(), 720, 1600, any(), any()) }
             verify(exactly = 1) { copy.recycle() }
             verify(exactly = 1) { device.bitmaps.single().recycle() }
         }
@@ -258,7 +258,7 @@ class NodeScreenshotSessionTest {
     fun `an encode failure is reported as such and the bitmap is recycled`() =
         runTest {
             val device = FakeDevice(mixedScreen())
-            every { device.nodeImageCropper.crop(any(), any(), any(), any()) } throws RuntimeException("boom")
+            every { device.nodeImageCropper.crop(any(), any(), any(), any(), any(), any()) } throws RuntimeException("boom")
 
             val error = assertThrows<McpToolException.ActionFailed> { device.session().run(listOf("A"), false) }
 

@@ -311,7 +311,7 @@ internal class FakeDevice(
                 maskPool[maskedBitmaps.size].also { maskedBitmaps.add(it) }
             }
         }
-        every { nodeImageCropper.crop(any(), any(), any(), any()) } answers {
+        every { nodeImageCropper.crop(any(), any(), any(), any(), any(), any()) } answers {
             val name = nameAt(secondArg())
             if (name in emptyCrops) null else ScreenshotData(data = "c${bitmaps.size}/$name", width = 1, height = 1)
         }
